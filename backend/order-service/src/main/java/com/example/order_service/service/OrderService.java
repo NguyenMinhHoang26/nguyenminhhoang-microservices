@@ -1,51 +1,108 @@
 package com.example.order_service.service;
 
+import com.example.order_service.client.MenuClient;
+import com.example.order_service.dto.*;
 import com.example.order_service.entity.Order;
 import com.example.order_service.entity.OrderItem;
+import com.example.order_service.exception.ResourceNotFoundException;
 import com.example.order_service.repository.OrderRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class OrderService {
     private final OrderRepository orderRepository;
+    private final MenuClient menuClient;
 
-    public OrderService(OrderRepository orderRepository) {
+    public OrderService(OrderRepository orderRepository, MenuClient menuClient) {
         this.orderRepository = orderRepository;
+        this.menuClient = menuClient;
     }
 
-    public List<Order> getAll() {
-        return orderRepository.findAll();
+    public List<OrderResponse> getAll() {
+        return orderRepository.findAll().stream()
+                .map(OrderResponse::fromEntity)
+                .toList();
     }
 
-    public Order getById(Long id) {
-        return orderRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng ID: " + id));
+    public OrderResponse getById(Long id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
+        return OrderResponse.fromEntity(order);
     }
 
-    public Order create(Order order) {
-        BigDecimal total = BigDecimal.ZERO;
-        if (order.getItems() != null) {
-            for (OrderItem item : order.getItems()) {
-                item.setOrder(order);
-                BigDecimal subtotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
-                item.setSubtotal(subtotal);
-                total = total.add(subtotal);
+    @Transactional
+    public OrderResponse createOrder(OrderRequest request) {
+        Order order = new Order();
+        order.setCustomerName(request.customerName());
+        order.setTableNumber(request.tableNumber());
+        order.setStatus("PENDING");
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (OrderItemRequest itemReq : request.items()) {
+            // 1. Gọi sang menu-service lấy thông tin đồ uống
+            DrinkExternalDto drink = menuClient.getDrinkById(itemReq.drinkId());
+            if (Boolean.FALSE.equals(drink.isAvailable())) {
+                throw new IllegalArgumentException("Món '" + drink.name() + "' hiện đã hết hàng!");
             }
+
+            BigDecimal unitPrice = drink.basePrice();
+            String sizeName = "Mặc định";
+
+            // 2. Nếu có chọn size, gọi sang menu-service lấy phụ phí size
+            if (itemReq.sizeId() != null) {
+                SizeExternalDto size = menuClient.getSizeById(itemReq.sizeId());
+                sizeName = size.name();
+                unitPrice = unitPrice.add(size.extraPrice());
+            }
+
+            // 3. Nếu có chọn topping, gọi sang menu-service cộng dồn giá topping
+            List<String> toppingNameList = new ArrayList<>();
+            if (itemReq.toppingIds() != null && !itemReq.toppingIds().isEmpty()) {
+                for (Long toppingId : itemReq.toppingIds()) {
+                    ToppingExternalDto topping = menuClient.getToppingById(toppingId);
+                    toppingNameList.add(topping.name());
+                    unitPrice = unitPrice.add(topping.price());
+                }
+            }
+
+            // 4. Tính thành tiền từng món và cộng vào tổng hóa đơn
+            BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()));
+            totalAmount = totalAmount.add(subtotal);
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(order);
+            orderItem.setDrinkId(drink.id());
+            orderItem.setDrinkName(drink.name());
+            orderItem.setSizeName(sizeName);
+            orderItem.setToppingNames(toppingNameList.isEmpty() ? "Không có" : String.join(", ", toppingNameList));
+            orderItem.setQuantity(itemReq.quantity());
+            orderItem.setUnitPrice(unitPrice);
+            orderItem.setSubtotal(subtotal);
+
+            order.getItems().add(orderItem);
         }
-        order.setTotalAmount(total);
-        return orderRepository.save(order);
+
+        order.setTotalAmount(totalAmount);
+        Order savedOrder = orderRepository.save(order);
+        return OrderResponse.fromEntity(savedOrder);
     }
 
-    public Order updateStatus(Long id, String status) {
-        Order existing = getById(id);
+    public OrderResponse updateStatus(Long id, String status) {
+        Order existing = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
         existing.setStatus(status);
-        return orderRepository.save(existing);
+        return OrderResponse.fromEntity(orderRepository.save(existing));
     }
 
     public void delete(Long id) {
-        Order existing = getById(id);
+        Order existing = orderRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
         orderRepository.delete(existing);
     }
 }

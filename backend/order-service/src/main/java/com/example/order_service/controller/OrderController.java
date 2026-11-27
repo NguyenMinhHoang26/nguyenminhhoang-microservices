@@ -1,10 +1,13 @@
 package com.example.order_service.controller;
 
-import com.example.order_service.entity.Order;
+import com.example.order_service.dto.OrderRequest;
+import com.example.order_service.dto.OrderResponse;
 import com.example.order_service.service.OrderService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 import java.util.Map;
 
@@ -18,22 +21,22 @@ public class OrderController {
     }
 
     @GetMapping
-    public List<Order> getAll() {
+    public List<OrderResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Order getById(@PathVariable Long id) {
+    public OrderResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Order> create(@RequestBody Order order) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(order));
+    public ResponseEntity<OrderResponse> create(@Valid @RequestBody OrderRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOrder(request));
     }
 
     @PutMapping("/{id}/status")
-    public Order updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
+    public OrderResponse updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return service.updateStatus(id, body.get("status"));
     }
 
