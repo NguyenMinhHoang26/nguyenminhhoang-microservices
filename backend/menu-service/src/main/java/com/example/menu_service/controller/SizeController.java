@@ -1,7 +1,10 @@
+// SizeController.java
 package com.example.menu_service.controller;
 
-import com.example.menu_service.entity.Size;
+import com.example.menu_service.dto.SizeRequest;
+import com.example.menu_service.dto.SizeResponse;
 import com.example.menu_service.service.SizeService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,23 +20,23 @@ public class SizeController {
     }
 
     @GetMapping
-    public List<Size> getAll() {
+    public List<SizeResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Size getById(@PathVariable Long id) {
+    public SizeResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Size> create(@RequestBody Size size) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(size));
+    public ResponseEntity<SizeResponse> create(@Valid @RequestBody SizeRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
     @PutMapping("/{id}")
-    public Size update(@PathVariable Long id, @RequestBody Size size) {
-        return service.update(id, size);
+    public SizeResponse update(@PathVariable Long id, @Valid @RequestBody SizeRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

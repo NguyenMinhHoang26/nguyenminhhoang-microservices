@@ -1,7 +1,10 @@
+// ToppingController.java
 package com.example.menu_service.controller;
 
-import com.example.menu_service.entity.Topping;
+import com.example.menu_service.dto.ToppingRequest;
+import com.example.menu_service.dto.ToppingResponse;
 import com.example.menu_service.service.ToppingService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,23 +20,23 @@ public class ToppingController {
     }
 
     @GetMapping
-    public List<Topping> getAll() {
+    public List<ToppingResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Topping getById(@PathVariable Long id) {
+    public ToppingResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Topping> create(@RequestBody Topping topping) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(topping));
+    public ResponseEntity<ToppingResponse> create(@Valid @RequestBody ToppingRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
     @PutMapping("/{id}")
-    public Topping update(@PathVariable Long id, @RequestBody Topping topping) {
-        return service.update(id, topping);
+    public ToppingResponse update(@PathVariable Long id, @Valid @RequestBody ToppingRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

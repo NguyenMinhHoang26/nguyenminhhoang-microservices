@@ -1,6 +1,10 @@
+// CategoryService.java
 package com.example.menu_service.service;
 
+import com.example.menu_service.dto.CategoryRequest;
+import com.example.menu_service.dto.CategoryResponse;
 import com.example.menu_service.entity.Category;
+import com.example.menu_service.exception.ResourceNotFoundException;
 import com.example.menu_service.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -13,28 +17,34 @@ public class CategoryService {
         this.repository = repository;
     }
 
-    public List<Category> getAll() {
-        return repository.findAll();
+    public List<CategoryResponse> getAll() {
+        return repository.findAll().stream().map(CategoryResponse::fromEntity).toList();
     }
 
-    public Category getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy danh mục ID: " + id));
+    public CategoryResponse getById(Long id) {
+        Category c = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục ID: " + id));
+        return CategoryResponse.fromEntity(c);
     }
 
-    public Category create(Category category) {
-        return repository.save(category);
+    public CategoryResponse create(CategoryRequest req) {
+        Category c = new Category();
+        c.setName(req.name());
+        c.setDescription(req.description());
+        return CategoryResponse.fromEntity(repository.save(c));
     }
 
-    public Category update(Long id, Category details) {
-        Category existing = getById(id);
-        existing.setName(details.getName());
-        existing.setDescription(details.getDescription());
-        return repository.save(existing);
+    public CategoryResponse update(Long id, CategoryRequest req) {
+        Category existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục ID: " + id));
+        existing.setName(req.name());
+        existing.setDescription(req.description());
+        return CategoryResponse.fromEntity(repository.save(existing));
     }
 
     public void delete(Long id) {
-        Category existing = getById(id);
+        Category existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục ID: " + id));
         repository.delete(existing);
     }
 }

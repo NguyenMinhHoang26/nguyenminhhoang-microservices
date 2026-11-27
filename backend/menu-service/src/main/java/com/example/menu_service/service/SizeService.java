@@ -1,6 +1,10 @@
+// SizeService.java
 package com.example.menu_service.service;
 
+import com.example.menu_service.dto.SizeRequest;
+import com.example.menu_service.dto.SizeResponse;
 import com.example.menu_service.entity.Size;
+import com.example.menu_service.exception.ResourceNotFoundException;
 import com.example.menu_service.repository.SizeRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -13,28 +17,34 @@ public class SizeService {
         this.repository = repository;
     }
 
-    public List<Size> getAll() {
-        return repository.findAll();
+    public List<SizeResponse> getAll() {
+        return repository.findAll().stream().map(SizeResponse::fromEntity).toList();
     }
 
-    public Size getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy Size ID: " + id));
+    public SizeResponse getById(Long id) {
+        Size s = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Size ID: " + id));
+        return SizeResponse.fromEntity(s);
     }
 
-    public Size create(Size size) {
-        return repository.save(size);
+    public SizeResponse create(SizeRequest req) {
+        Size s = new Size();
+        s.setName(req.name());
+        s.setExtraPrice(req.extraPrice());
+        return SizeResponse.fromEntity(repository.save(s));
     }
 
-    public Size update(Long id, Size details) {
-        Size existing = getById(id);
-        existing.setName(details.getName());
-        existing.setExtraPrice(details.getExtraPrice());
-        return repository.save(existing);
+    public SizeResponse update(Long id, SizeRequest req) {
+        Size existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Size ID: " + id));
+        existing.setName(req.name());
+        existing.setExtraPrice(req.extraPrice());
+        return SizeResponse.fromEntity(repository.save(existing));
     }
 
     public void delete(Long id) {
-        Size existing = getById(id);
+        Size existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Size ID: " + id));
         repository.delete(existing);
     }
 }

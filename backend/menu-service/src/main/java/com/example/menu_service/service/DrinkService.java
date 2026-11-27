@@ -1,7 +1,11 @@
+// DrinkService.java
 package com.example.menu_service.service;
 
+import com.example.menu_service.dto.DrinkRequest;
+import com.example.menu_service.dto.DrinkResponse;
 import com.example.menu_service.entity.Category;
 import com.example.menu_service.entity.Drink;
+import com.example.menu_service.exception.ResourceNotFoundException;
 import com.example.menu_service.repository.CategoryRepository;
 import com.example.menu_service.repository.DrinkRepository;
 import org.springframework.stereotype.Service;
@@ -17,42 +21,52 @@ public class DrinkService {
         this.categoryRepository = categoryRepository;
     }
 
-    public List<Drink> getAll() {
-        return drinkRepository.findAll();
+    public List<DrinkResponse> getAll() {
+        return drinkRepository.findAll().stream().map(DrinkResponse::fromEntity).toList();
     }
 
-    public Drink getById(Long id) {
-        return drinkRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đồ uống ID: " + id));
+    public DrinkResponse getById(Long id) {
+        Drink d = drinkRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đồ uống ID: " + id));
+        return DrinkResponse.fromEntity(d);
     }
 
-    public Drink create(Drink drink) {
-        if (drink.getCategory() != null && drink.getCategory().getId() != null) {
-            Category category = categoryRepository.findById(drink.getCategory().getId())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy danh mục ID: " + drink.getCategory().getId()));
-            drink.setCategory(category);
+    public DrinkResponse create(DrinkRequest req) {
+        Category category = categoryRepository.findById(req.categoryId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục ID: " + req.categoryId()));
+
+        Drink d = new Drink();
+        d.setName(req.name());
+        d.setBasePrice(req.basePrice());
+        d.setImageUrl(req.imageUrl());
+        d.setDescription(req.description());
+        d.setIsAvailable(req.isAvailable() != null ? req.isAvailable() : true);
+        d.setCategory(category);
+
+        return DrinkResponse.fromEntity(drinkRepository.save(d));
+    }
+
+    public DrinkResponse update(Long id, DrinkRequest req) {
+        Drink existing = drinkRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đồ uống ID: " + id));
+        Category category = categoryRepository.findById(req.categoryId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục ID: " + req.categoryId()));
+
+        existing.setName(req.name());
+        existing.setBasePrice(req.basePrice());
+        existing.setImageUrl(req.imageUrl());
+        existing.setDescription(req.description());
+        if (req.isAvailable() != null) {
+            existing.setIsAvailable(req.isAvailable());
         }
-        return drinkRepository.save(drink);
-    }
+        existing.setCategory(category);
 
-    public Drink update(Long id, Drink details) {
-        Drink existing = getById(id);
-        existing.setName(details.getName());
-        existing.setBasePrice(details.getBasePrice());
-        existing.setImageUrl(details.getImageUrl());
-        existing.setDescription(details.getDescription());
-        existing.setIsAvailable(details.getIsAvailable());
-
-        if (details.getCategory() != null && details.getCategory().getId() != null) {
-            Category category = categoryRepository.findById(details.getCategory().getId())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy danh mục ID: " + details.getCategory().getId()));
-            existing.setCategory(category);
-        }
-        return drinkRepository.save(existing);
+        return DrinkResponse.fromEntity(drinkRepository.save(existing));
     }
 
     public void delete(Long id) {
-        Drink existing = getById(id);
+        Drink existing = drinkRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đồ uống ID: " + id));
         drinkRepository.delete(existing);
     }
 }
