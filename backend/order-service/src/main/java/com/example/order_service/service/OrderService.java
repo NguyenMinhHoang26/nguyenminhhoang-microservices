@@ -5,6 +5,7 @@ import com.example.order_service.dto.*;
 import com.example.order_service.entity.Order;
 import com.example.order_service.entity.OrderItem;
 import com.example.order_service.exception.ResourceNotFoundException;
+import com.example.order_service.messaging.OrderEventProducer;
 import com.example.order_service.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +18,14 @@ import java.util.List;
 public class OrderService {
     private final OrderRepository orderRepository;
     private final MenuClient menuClient;
+    private final OrderEventProducer orderEventProducer;
 
-    public OrderService(OrderRepository orderRepository, MenuClient menuClient) {
+    public OrderService(OrderRepository orderRepository,
+                        MenuClient menuClient,
+                        OrderEventProducer orderEventProducer) {
         this.orderRepository = orderRepository;
         this.menuClient = menuClient;
+        this.orderEventProducer = orderEventProducer;
     }
 
     public List<OrderResponse> getAll() {
@@ -90,6 +95,19 @@ public class OrderService {
 
         order.setTotalAmount(totalAmount);
         Order savedOrder = orderRepository.save(order);
+
+        // 5. Gửi sự kiện đặt hàng bất đồng bộ qua RabbitMQ sang menu-service
+        List<OrderCreatedEventDTO.OrderItemEventDTO> eventItems = request.items().stream()
+                .map(item -> new OrderCreatedEventDTO.OrderItemEventDTO(item.drinkId(), item.quantity()))
+                .toList();
+
+        OrderCreatedEventDTO event = new OrderCreatedEventDTO(
+                savedOrder.getId(),
+                "ORD-" + savedOrder.getId(),
+                eventItems
+        );
+        orderEventProducer.publishOrderCreated(event);
+
         return OrderResponse.fromEntity(savedOrder);
     }
 
