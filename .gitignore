@@ -8,6 +8,7 @@ target/
 **/target/
 *.jar
 *.war
+!**/.mvn/wrapper/maven-wrapper.jar
 
 # Node.js / ReactJS (Vite)
 node_modules/
