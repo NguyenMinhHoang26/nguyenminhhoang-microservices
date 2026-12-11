@@ -1,4 +1,3 @@
-// DrinkController.java
 package com.example.menu_service.controller;
 
 import com.example.menu_service.dto.DrinkRequest;
@@ -12,6 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/drinks")
+@CrossOrigin(origins = "*")
 public class DrinkController {
     private final DrinkService service;
 
@@ -22,6 +22,13 @@ public class DrinkController {
     @GetMapping
     public List<DrinkResponse> getAll() {
         return service.getAll();
+    }
+
+    @GetMapping("/search")
+    public List<DrinkResponse> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long categoryId) {
+        return service.search(keyword, categoryId);
     }
 
     @GetMapping("/{id}")

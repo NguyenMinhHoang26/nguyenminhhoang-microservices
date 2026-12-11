@@ -6,5 +6,7 @@ public record DrinkExternalDto(
         Long id,
         String name,
         BigDecimal basePrice,
-        Boolean isAvailable
-) {}
+        Boolean isAvailable,
+        Integer stockQuantity
+) {
+}

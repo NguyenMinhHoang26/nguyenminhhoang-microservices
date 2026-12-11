@@ -1,4 +1,3 @@
-// DrinkService.java
 package com.example.menu_service.service;
 
 import com.example.menu_service.dto.DrinkRequest;
@@ -23,6 +22,23 @@ public class DrinkService {
 
     public List<DrinkResponse> getAll() {
         return drinkRepository.findAll().stream().map(DrinkResponse::fromEntity).toList();
+    }
+
+    public List<DrinkResponse> search(String keyword, Long categoryId) {
+        List<Drink> drinks;
+        boolean hasKeyword = keyword != null && !keyword.isBlank();
+
+        if (categoryId != null && hasKeyword) {
+            drinks = drinkRepository.findByCategoryIdAndNameContainingIgnoreCase(categoryId, keyword.trim());
+        } else if (categoryId != null) {
+            drinks = drinkRepository.findByCategoryId(categoryId);
+        } else if (hasKeyword) {
+            drinks = drinkRepository.findByNameContainingIgnoreCase(keyword.trim());
+        } else {
+            drinks = drinkRepository.findAll();
+        }
+
+        return drinks.stream().map(DrinkResponse::fromEntity).toList();
     }
 
     public DrinkResponse getById(Long id) {

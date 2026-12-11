@@ -1,0 +1,12 @@
+CREATE DATABASE IF NOT EXISTS payment_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE payment_db;
+
+CREATE TABLE IF NOT EXISTS payments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE,
+    amount DECIMAL(12, 2) NOT NULL CHECK (amount > 0),
+    payment_method VARCHAR(30) NOT NULL, -- CASH, QR_BANKING, MOMO
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'COMPLETED',
+    transaction_code VARCHAR(100) NOT NULL UNIQUE,
+    paid_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

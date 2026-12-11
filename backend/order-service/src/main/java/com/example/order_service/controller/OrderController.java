@@ -26,6 +26,13 @@ public class OrderController {
         return service.getAll();
     }
 
+    @GetMapping("/search")
+    public List<OrderResponse> search(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String customerName) {
+        return service.search(status, customerName);
+    }
+
     @GetMapping("/{id}")
     public OrderResponse getById(@PathVariable Long id) {
         return service.getById(id);
@@ -38,7 +45,11 @@ public class OrderController {
 
     @PutMapping("/{id}/status")
     public OrderResponse updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        return service.updateStatus(id, body.get("status"));
+        String status = body.get("status");
+        if (status == null || status.isBlank()) {
+            throw new IllegalArgumentException("Trạng thái đơn hàng (status) không được để trống!");
+        }
+        return service.updateStatus(id, status.trim().toUpperCase());
     }
 
     @DeleteMapping("/{id}")

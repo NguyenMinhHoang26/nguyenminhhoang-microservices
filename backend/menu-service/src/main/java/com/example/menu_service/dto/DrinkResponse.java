@@ -10,19 +10,19 @@ public record DrinkResponse(
         String imageUrl,
         String description,
         Boolean isAvailable,
-        Long categoryId,
+        Integer stockQuantity,
         String categoryName
 ) {
-    public static DrinkResponse fromEntity(Drink d) {
+    public static DrinkResponse fromEntity(Drink drink) {
         return new DrinkResponse(
-                d.getId(),
-                d.getName(),
-                d.getBasePrice(),
-                d.getImageUrl(),
-                d.getDescription(),
-                d.getIsAvailable(),
-                d.getCategory() != null ? d.getCategory().getId() : null,
-                d.getCategory() != null ? d.getCategory().getName() : null
+                drink.getId(),
+                drink.getName(),
+                drink.getBasePrice(),
+                drink.getImageUrl(),
+                drink.getDescription(),
+                drink.getIsAvailable(),
+                drink.getStockQuantity(),
+                drink.getCategory() != null ? drink.getCategory().getName() : null
         );
     }
 }

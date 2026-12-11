@@ -34,6 +34,27 @@ public class OrderService {
                 .toList();
     }
 
+    public List<OrderResponse> search(String status, String customerName) {
+        List<Order> orders;
+        boolean hasStatus = status != null && !status.isBlank();
+        boolean hasCustomer = customerName != null && !customerName.isBlank();
+
+        if (hasStatus && hasCustomer) {
+            orders = orderRepository.findByStatusAndCustomerNameContainingIgnoreCaseOrderByIdDesc(
+                    status.trim().toUpperCase(), customerName.trim());
+        } else if (hasStatus) {
+            orders = orderRepository.findByStatusOrderByIdDesc(status.trim().toUpperCase());
+        } else if (hasCustomer) {
+            orders = orderRepository.findByCustomerNameContainingIgnoreCaseOrderByIdDesc(customerName.trim());
+        } else {
+            orders = orderRepository.findAll();
+        }
+
+        return orders.stream()
+                .map(OrderResponse::fromEntity)
+                .toList();
+    }
+
     public OrderResponse getById(Long id) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
@@ -54,6 +75,9 @@ public class OrderService {
             DrinkExternalDto drink = menuClient.getDrinkById(itemReq.drinkId());
             if (Boolean.FALSE.equals(drink.isAvailable())) {
                 throw new IllegalArgumentException("Món '" + drink.name() + "' hiện đã hết hàng!");
+            }
+            if (drink.stockQuantity() != null && itemReq.quantity() > drink.stockQuantity()) {
+                throw new IllegalArgumentException("Món '" + drink.name() + "' chỉ còn " + drink.stockQuantity() + " ly!");
             }
 
             BigDecimal unitPrice = drink.basePrice();
