@@ -1,5 +1,28 @@
-target/
-.idea/
-.vscode/
+# Environment variables (kể cả trong thư mục con như frontend/.env, backend/*/.env)
 .env
+**/.env
+.env.*
+
+# Java / Maven build
+target/
+**/target/
+*.jar
+*.war
+
+# Node.js / ReactJS (Vite)
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+
+# IDE & OS
+.idea/
+**/.idea/
+.vscode/
+**/.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Logs
 *.log
