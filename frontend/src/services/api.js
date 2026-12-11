@@ -1,12 +1,17 @@
 import axios from 'axios';
 
 export const menuApi = axios.create({
-  baseURL: 'http://localhost:8081/api',
+  baseURL: import.meta.env.VITE_MENU_API_URL || 'http://localhost:8081/api',
   headers: { 'Content-Type': 'application/json' },
 });
 
 export const orderApi = axios.create({
-  baseURL: 'http://localhost:8082/api',
+  baseURL: import.meta.env.VITE_ORDER_API_URL || 'http://localhost:8082/api',
+  headers: { 'Content-Type': 'application/json' },
+});
+
+export const paymentApi = axios.create({
+  baseURL: import.meta.env.VITE_PAYMENT_API_URL || 'http://localhost:8083/api',
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -33,4 +38,11 @@ export const OrderService = {
   createOrder: (data) => orderApi.post('/orders', data),
   updateStatus: (id, status) => orderApi.put(`/orders/${id}/status`, { status }),
   deleteOrder: (id) => orderApi.delete(`/orders/${id}`),
+};
+
+// Các hàm gọi API thanh toán (payment-service)
+export const PaymentService = {
+  getPayments: () => paymentApi.get('/payments'),
+  processPayment: (orderId, paymentMethod) =>
+    paymentApi.post('/payments', { orderId, paymentMethod }),
 };
