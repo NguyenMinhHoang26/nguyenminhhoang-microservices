@@ -23,6 +23,7 @@ export const MenuService = {
 
   getDrinks: () => menuApi.get('/drinks'),
   createDrink: (data) => menuApi.post('/drinks', data),
+  updateDrink: (id, data) => menuApi.put(`/drinks/${id}`, data),
   deleteDrink: (id) => menuApi.delete(`/drinks/${id}`),
 
   getSizes: () => menuApi.get('/sizes'),
