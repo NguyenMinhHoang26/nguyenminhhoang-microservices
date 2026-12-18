@@ -1,21 +1,24 @@
 import axios from 'axios';
 
+const GATEWAY_API_URL =
+  import.meta.env.VITE_API_GATEWAY_URL || 'http://localhost:8080/api';
+
 export const menuApi = axios.create({
-  baseURL: import.meta.env.VITE_MENU_API_URL || 'http://localhost:8081/api',
+  baseURL: import.meta.env.VITE_MENU_API_URL || GATEWAY_API_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
 export const orderApi = axios.create({
-  baseURL: import.meta.env.VITE_ORDER_API_URL || 'http://localhost:8082/api',
+  baseURL: import.meta.env.VITE_ORDER_API_URL || GATEWAY_API_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
 export const paymentApi = axios.create({
-  baseURL: import.meta.env.VITE_PAYMENT_API_URL || 'http://localhost:8083/api',
+  baseURL: import.meta.env.VITE_PAYMENT_API_URL || GATEWAY_API_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Các hàm gọi API thực đơn (menu-service)
+// Các hàm gọi API thực đơn (menu-service qua API Gateway)
 export const MenuService = {
   getCategories: () => menuApi.get('/categories'),
   createCategory: (data) => menuApi.post('/categories', data),
@@ -33,7 +36,7 @@ export const MenuService = {
   createTopping: (data) => menuApi.post('/toppings', data),
 };
 
-// Các hàm gọi API đơn hàng (order-service)
+// Các hàm gọi API đơn hàng (order-service qua API Gateway)
 export const OrderService = {
   getOrders: () => orderApi.get('/orders'),
   createOrder: (data) => orderApi.post('/orders', data),
@@ -41,7 +44,7 @@ export const OrderService = {
   deleteOrder: (id) => orderApi.delete(`/orders/${id}`),
 };
 
-// Các hàm gọi API thanh toán (payment-service)
+// Các hàm gọi API thanh toán (payment-service qua API Gateway)
 export const PaymentService = {
   getPayments: () => paymentApi.get('/payments'),
   processPayment: (orderId, paymentMethod) =>
